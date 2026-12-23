@@ -49,6 +49,22 @@ const PLAYERS = {
       "<strong>3</strong> Copa del Rey, <strong>3</strong> Coupe de France &amp; <strong>2</strong> Coupe de la Ligue",
       "<strong>1</strong> Copa do Brasil &amp; <strong>1</strong> FIFA Club World Cup (2015)"
     ]
+  },
+  mbappe: {
+    name: "Kylian Mbappé",
+    goals: { value: 461, suffix: "", detail: "Official club & France" },
+    assists: { value: 188, suffix: "", detail: "Official club & France" },
+    dribbles: { value: 439, suffix: "+", detail: "Top-flight leagues (since 21/22)" },
+    primeYears: "2018 – Present",
+    primeClub: "PSG &amp; Real Madrid Peak Era",
+    trophiesTitle: "Career Trophies (22 Senior)",
+    highlights: [
+      "<strong>1</strong> FIFA World Cup (2018) &amp; <strong>1</strong> UEFA Nations League (2021)",
+      "<strong>7</strong> Ligue 1 Titles (1 Monaco, 6 PSG)",
+      "<strong>4</strong> Coupe de France &amp; <strong>2</strong> Coupe de la Ligue",
+      "<strong>5</strong> Trophée des Champions",
+      "<strong>1</strong> UEFA Super Cup (2024) &amp; <strong>1</strong> FIFA Intercontinental Cup (2024)"
+    ]
   }
 };
 
