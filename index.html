@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messi · Cristiano Ronaldo · Neymar — Career Stats</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="players-row" aria-label="Choose a player to view career stats">
+      <!-- Left: Lionel Messi -->
+      <button
+        class="profile-card side-card"
+        type="button"
+        data-player="messi"
+        aria-expanded="false"
+        aria-controls="stats-panel"
+      >
+        <div class="image-frame">
+          <img
+            src="messi.jpg"
+            alt="Portrait of Lionel Messi"
+            class="portrait"
+          />
+        </div>
+        <h2 class="name">Lionel Messi</h2>
+        <span class="hint">Click for stats</span>
+      </button>
+
+      <!-- Center: Cristiano Ronaldo inside the 9:16 portrait card -->
+      <button
+        class="profile-card center-card"
+        type="button"
+        data-player="ronaldo"
+        aria-expanded="false"
+        aria-controls="stats-panel"
+      >
+        <div class="image-frame">
+          <img
+            src="ronaldo.jpg"
+            alt="Portrait of Cristiano Ronaldo"
+            class="portrait"
+          />
+        </div>
+        <h1 class="name">Cristiano Ronaldo</h1>
+        <span class="hint">Click for stats</span>
+      </button>
+
+      <!-- Right: Neymar Jr. -->
+      <button
+        class="profile-card side-card"
+        type="button"
+        data-player="neymar"
+        aria-expanded="false"
+        aria-controls="stats-panel"
+      >
+        <div class="image-frame">
+          <img
+            src="neymar.jpg"
+            alt="Portrait of Neymar Jr."
+            class="portrait"
+          />
+        </div>
+        <h2 class="name">Neymar Jr.</h2>
+        <span class="hint">Click for stats</span>
+      </button>
+    </section>
+
+    <section
+      id="stats-panel"
+      class="stats-panel"
+      aria-hidden="true"
+    >
+      <div class="panel-header">
+        <span class="panel-eyebrow">Career Stats</span>
+        <h2 id="panel-player-name" class="panel-player-name">Cristiano Ronaldo</h2>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span id="stat-goals" class="stat-value">0</span>
+          <span class="stat-label">Goals</span>
+          <span id="stat-goals-detail" class="stat-detail"></span>
+        </article>
+
+        <article class="stat-card">
+          <span id="stat-assists" class="stat-value">0</span>
+          <span class="stat-label">Assists</span>
+          <span id="stat-assists-detail" class="stat-detail"></span>
+        </article>
+
+        <article class="stat-card">
+          <span id="stat-dribbles" class="stat-value">0</span>
+          <span class="stat-label">Dribbles</span>
+          <span id="stat-dribbles-detail" class="stat-detail"></span>
+        </article>
+      </div>
+
+      <article class="prime-card">
+        <div class="prime-header">
+          <span class="prime-eyebrow">Prime Years</span>
+          <h3 id="prime-years" class="prime-years"></h3>
+          <p id="prime-club" class="prime-club"></p>
+        </div>
+
+        <div class="trophies-section">
+          <span id="trophies-title" class="prime-eyebrow">Career Trophies</span>
+          <ul id="prime-highlights" class="prime-highlights"></ul>
+        </div>
+      </article>
+
+      <button id="close-btn" class="close-btn" type="button">
+        Hide stats
+      </button>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
