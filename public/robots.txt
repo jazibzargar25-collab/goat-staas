@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://b-allers.ballknowladge.workers.dev/sitemap.xml
