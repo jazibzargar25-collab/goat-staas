@@ -217,6 +217,7 @@ const authEmail = document.getElementById("auth-email");
 const authPassword = document.getElementById("auth-password");
 const authError = document.getElementById("auth-error");
 const authSubmitBtn = document.getElementById("auth-submit-btn");
+const googleLoginBtn = document.getElementById("google-login-btn");
 
 let authMode = "login";
 
@@ -282,6 +283,12 @@ loginOpenBtn.addEventListener("click", openLoginModal);
 loginCloseBtn.addEventListener("click", closeLoginModal);
 tabLogin.addEventListener("click", () => setAuthMode("login"));
 tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+googleLoginBtn.addEventListener("click", () => {
+  showAuthError(
+    "Google sign-in isn't connected yet. Connect Supabase + Google OAuth to enable real Google login."
+  );
+});
 
 loginModal.addEventListener("click", (event) => {
   if (event.target === loginModal) {
