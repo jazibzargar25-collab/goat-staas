@@ -1,4 +1,5 @@
 const SESSION_COOKIE = "ballers_session";
+const OAUTH_STATE_COOKIE = "ballers_oauth_state";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const PBKDF2_ITERATIONS = 100000;
 
@@ -298,16 +299,146 @@ async function handleMe(request, env) {
   return json({ user: { name: sessionUser.name, email: sessionUser.email } }, 200);
 }
 
+async function handleGoogleStart(request, env, url) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return json(
+      { error: "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Worker Settings → Variables and Secrets to enable Google sign-in." },
+      501
+    );
+  }
+
+  const stateBytes = new Uint8Array(24);
+  crypto.getRandomValues(stateBytes);
+  const state = bytesToHex(stateBytes);
+  const redirectUri = `${url.origin}/api/auth/google/callback`;
+
+  const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  authUrl.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+  authUrl.searchParams.set("redirect_uri", redirectUri);
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("scope", "openid email profile");
+  authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("prompt", "select_account");
+
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: authUrl.toString(),
+      "Set-Cookie": `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600`
+    }
+  });
+}
+
+async function handleGoogleCallback(request, env, url) {
+  const clearStateCookie = `${OAUTH_STATE_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0`;
+  const failRedirect = (reason) =>
+    new Response(null, {
+      status: 302,
+      headers: {
+        Location: `/?auth_error=${encodeURIComponent(reason)}`,
+        "Set-Cookie": clearStateCookie
+      }
+    });
+
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return failRedirect("google_not_configured");
+  }
+
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const cookies = parseCookies(request.headers.get("Cookie"));
+  const savedState = cookies[OAUTH_STATE_COOKIE];
+
+  if (!code || !state || !savedState || !timingSafeEqualHex(state, savedState)) {
+    return failRedirect("google_state_invalid");
+  }
+
+  const redirectUri = `${url.origin}/api/auth/google/callback`;
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code"
+    })
+  });
+
+  if (!tokenRes.ok) {
+    logEvent("google_token_error", { status: tokenRes.status });
+    return failRedirect("google_token_failed");
+  }
+
+  const tokenData = await tokenRes.json();
+  const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` }
+  });
+
+  if (!profileRes.ok) {
+    logEvent("google_profile_error", { status: profileRes.status });
+    return failRedirect("google_profile_failed");
+  }
+
+  const profile = await profileRes.json();
+  const email = normalizeEmail(profile.email);
+  if (!isValidEmail(email) || !profile.email_verified) {
+    return failRedirect("google_email_unverified");
+  }
+
+  const displayName = (profile.name || email.split("@")[0] || "User").trim().slice(0, 60);
+  const country = request.headers.get("CF-IPCountry") || null;
+
+  let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?")
+    .bind(email)
+    .first();
+
+  if (!user) {
+    const randomSalt = new Uint8Array(16);
+    const randomSecret = new Uint8Array(32);
+    crypto.getRandomValues(randomSalt);
+    crypto.getRandomValues(randomSecret);
+    const saltHex = bytesToHex(randomSalt);
+    const placeholderHash = await hashPassword(bytesToHex(randomSecret), saltHex);
+
+    const insert = await env.DB.prepare(
+      "INSERT INTO users (name, email, password_hash, password_salt, provider) VALUES (?, ?, ?, ?, 'google')"
+    )
+      .bind(displayName, email, placeholderHash, saltHex)
+      .run();
+
+    user = { id: insert.meta.last_row_id, name: displayName, email };
+  } else {
+    await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?")
+      .bind(user.id)
+      .run();
+  }
+
+  await env.DB.prepare(
+    "INSERT INTO login_logs (user_id, name, email, method, country) VALUES (?, ?, ?, 'google', ?)"
+  )
+    .bind(user.id, user.name, user.email, country)
+    .run();
+
+  const rawToken = await createSession(env.DB, user.id);
+  logEvent("auth_google_success", { userId: user.id, country });
+
+  const headers = new Headers();
+  headers.set("Location", "/");
+  headers.append("Set-Cookie", clearStateCookie);
+  headers.append("Set-Cookie", sessionCookieHeader(rawToken));
+
+  return new Response(null, { status: 302, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      if (url.pathname === "/api/auth/google") {
-        return json(
-          { error: "Google OAuth needs a GOOGLE_CLIENT_ID configured on the Worker. Use Email login for now." },
-          501
-        );
+      if (url.pathname === "/api/auth/google/status" && request.method === "GET") {
+        return json({ enabled: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) }, 200);
       }
 
       if (!env.DB) {
@@ -320,6 +451,12 @@ export default {
       try {
         await ensureSchema(env.DB);
 
+        if (url.pathname === "/api/auth/google" && request.method === "GET") {
+          return await handleGoogleStart(request, env, url);
+        }
+        if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
+          return await handleGoogleCallback(request, env, url);
+        }
         if (url.pathname === "/api/signup" && request.method === "POST") {
           return await handleSignup(request, env);
         }

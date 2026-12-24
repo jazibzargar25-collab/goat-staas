@@ -291,12 +291,19 @@ tabLogin.addEventListener("click", () => setAuthMode("login"));
 tabSignup.addEventListener("click", () => setAuthMode("signup"));
 
 googleLoginBtn.addEventListener("click", async () => {
+  authError.hidden = true;
   try {
-    const res = await fetch("/api/auth/google", { method: "POST" });
+    const res = await fetch("/api/auth/google/status");
     const data = await res.json().catch(() => ({}));
-    showAuthError(data.error || "Google sign-in is not configured yet.");
+    if (data.enabled) {
+      window.location.href = "/api/auth/google";
+      return;
+    }
+    showAuthError(
+      "Google sign-in isn't enabled yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare Worker Settings → Variables and Secrets (or use Email login below)."
+    );
   } catch {
-    showAuthError("Google sign-in is not configured yet. Please use Email login.");
+    showAuthError("Could not reach Google sign-in right now. Please use Email login below.");
   }
 });
 
@@ -366,6 +373,14 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 fetchCurrentUser();
+
+/* Show OAuth redirect error cleanly if Google login returned an error */
+const authErrorParam = new URLSearchParams(window.location.search).get("auth_error");
+if (authErrorParam) {
+  openLoginModal();
+  showAuthError("Google sign-in could not be completed. Please try again or use Email login.");
+  window.history.replaceState({}, "", window.location.pathname);
+}
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
