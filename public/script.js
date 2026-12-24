@@ -197,8 +197,7 @@ cards.forEach((card) => {
 
 closeBtn.addEventListener("click", hidePanel);
 
-/* Client-side demo login UI (no passwords stored) */
-const AUTH_STORAGE_KEY = "ballers_demo_user";
+/* Cloudflare D1 authentication UI */
 const loginOpenBtn = document.getElementById("login-open-btn");
 const userMenu = document.getElementById("user-menu");
 const userAvatar = document.getElementById("user-avatar");
@@ -235,23 +234,30 @@ function setAuthMode(mode) {
   authError.hidden = true;
 }
 
-function renderUser() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) {
-      loginOpenBtn.hidden = false;
-      userMenu.hidden = true;
-      return;
-    }
-    const user = JSON.parse(raw);
-    const display = (user.name || user.email || "User").trim();
-    userNameEl.textContent = display;
-    userAvatar.textContent = display.charAt(0).toUpperCase();
-    loginOpenBtn.hidden = true;
-    userMenu.hidden = false;
-  } catch {
+function renderUser(user) {
+  if (!user) {
     loginOpenBtn.hidden = false;
     userMenu.hidden = true;
+    return;
+  }
+  const display = (user.name || user.email || "User").trim();
+  userNameEl.textContent = display;
+  userAvatar.textContent = display.charAt(0).toUpperCase();
+  loginOpenBtn.hidden = true;
+  userMenu.hidden = false;
+}
+
+async function fetchCurrentUser() {
+  try {
+    const res = await fetch("/api/me", { credentials: "same-origin" });
+    if (!res.ok) {
+      renderUser(null);
+      return;
+    }
+    const data = await res.json();
+    renderUser(data.user || null);
+  } catch {
+    renderUser(null);
   }
 }
 
@@ -284,10 +290,14 @@ loginCloseBtn.addEventListener("click", closeLoginModal);
 tabLogin.addEventListener("click", () => setAuthMode("login"));
 tabSignup.addEventListener("click", () => setAuthMode("signup"));
 
-googleLoginBtn.addEventListener("click", () => {
-  showAuthError(
-    "Google sign-in isn't connected yet. Connect Supabase + Google OAuth to enable real Google login."
-  );
+googleLoginBtn.addEventListener("click", async () => {
+  try {
+    const res = await fetch("/api/auth/google", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    showAuthError(data.error || "Google sign-in is not configured yet.");
+  } catch {
+    showAuthError("Google sign-in is not configured yet. Please use Email login.");
+  }
 });
 
 loginModal.addEventListener("click", (event) => {
@@ -296,13 +306,13 @@ loginModal.addEventListener("click", (event) => {
   }
 });
 
-authForm.addEventListener("submit", (event) => {
+authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = authEmail.value.trim();
   const password = authPassword.value;
-  const rawName = authName.value.trim();
+  const name = authName.value.trim();
 
-  if (authMode === "signup" && rawName.length < 2) {
+  if (authMode === "signup" && name.length < 2) {
     showAuthError("Please enter a display name (at least 2 characters).");
     authName.focus();
     return;
@@ -318,26 +328,44 @@ authForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const displayName = rawName || email.split("@")[0];
+  authSubmitBtn.disabled = true;
+  authSubmitBtn.textContent = authMode === "signup" ? "Creating..." : "Logging in...";
+  authError.hidden = true;
+
   try {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ name: displayName, email }));
+    const endpoint = authMode === "signup" ? "/api/signup" : "/api/login";
+    const payload = authMode === "signup" ? { name, email, password } : { email, password };
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      showAuthError(data.error || "Could not complete request. Please try again.");
+      return;
+    }
+
+    renderUser(data.user);
+    closeLoginModal();
   } catch {
-    showAuthError("Could not save session in this browser.");
-    return;
+    showAuthError("Network error. Please check your connection and try again.");
+  } finally {
+    authSubmitBtn.disabled = false;
+    authSubmitBtn.textContent = authMode === "signup" ? "Create account" : "Log in";
   }
-
-  renderUser();
-  closeLoginModal();
 });
 
-logoutBtn.addEventListener("click", () => {
+logoutBtn.addEventListener("click", async () => {
   try {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
+    await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
   } catch {}
-  renderUser();
+  renderUser(null);
 });
 
-renderUser();
+fetchCurrentUser();
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
