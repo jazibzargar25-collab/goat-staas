@@ -402,11 +402,296 @@ body::before {
   outline-offset: 4px;
 }
 
+/* Top-right Login / User bar */
+.auth-bar {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+}
+
+.login-btn {
+  background-color: rgba(13, 17, 24, 0.94);
+  color: var(--text);
+  border: 1px solid rgba(224, 189, 70, 0.55);
+  border-radius: 999px;
+  padding: 9px 22px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.login-btn:hover {
+  background-color: var(--accent);
+  color: #06080d;
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.login-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: rgba(13, 17, 24, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 6px 5px 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.user-menu[hidden] {
+  display: none;
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  color: #06080d;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.user-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* Login Modal (zero backdrop blur for smooth 60fps performance) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 14px;
+  background-color: rgba(3, 5, 10, 0.82);
+}
+
+.modal-overlay.open {
+  display: flex;
+  animation: fadeOverlay 0.18s ease-out both;
+}
+
+@keyframes fadeOverlay {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: #0d1118;
+  border: 1px solid rgba(224, 189, 70, 0.32);
+  border-radius: 20px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+  animation: panelIn 0.2s ease-out both;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.modal-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.modal-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.modal-close-btn:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--accent);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: #070a10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.auth-tab {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.auth-tab.active {
+  background-color: rgba(224, 189, 70, 0.16);
+  color: var(--accent);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group[hidden] {
+  display: none;
+}
+
+.form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #d6dbe4;
+}
+
+.form-group input {
+  width: 100%;
+  background-color: #070a10;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.form-group input:focus {
+  border-color: var(--accent);
+}
+
+.auth-error {
+  font-size: 0.82rem;
+  color: #fca5a5;
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  background-color: var(--accent);
+  color: #06080d;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  margin-top: 2px;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.auth-submit-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.auth-note {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.45;
+  text-align: center;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
 /* Tablet & phone responsiveness */
 @media (max-width: 900px) {
   body {
-    padding: 32px 16px;
-    background-position: center top;
+    padding: 72px 16px 32px;
+  }
+
+  .auth-bar {
+    top: 12px;
+    right: 12px;
   }
 
   .players-row {

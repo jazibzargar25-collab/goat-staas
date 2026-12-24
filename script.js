@@ -197,8 +197,147 @@ cards.forEach((card) => {
 
 closeBtn.addEventListener("click", hidePanel);
 
+/* Client-side demo login UI (no passwords stored) */
+const AUTH_STORAGE_KEY = "ballers_demo_user";
+const loginOpenBtn = document.getElementById("login-open-btn");
+const userMenu = document.getElementById("user-menu");
+const userAvatar = document.getElementById("user-avatar");
+const userNameEl = document.getElementById("user-name");
+const logoutBtn = document.getElementById("logout-btn");
+
+const loginModal = document.getElementById("login-modal");
+const loginCloseBtn = document.getElementById("login-close-btn");
+const loginTitle = document.getElementById("login-title");
+const tabLogin = document.getElementById("tab-login");
+const tabSignup = document.getElementById("tab-signup");
+const authForm = document.getElementById("auth-form");
+const nameGroup = document.getElementById("name-group");
+const authName = document.getElementById("auth-name");
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authError = document.getElementById("auth-error");
+const authSubmitBtn = document.getElementById("auth-submit-btn");
+
+let authMode = "login";
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignup = mode === "signup";
+  tabLogin.classList.toggle("active", !isSignup);
+  tabLogin.setAttribute("aria-selected", String(!isSignup));
+  tabSignup.classList.toggle("active", isSignup);
+  tabSignup.setAttribute("aria-selected", String(isSignup));
+  nameGroup.hidden = !isSignup;
+  loginTitle.textContent = isSignup ? "Create account" : "Log in";
+  authSubmitBtn.textContent = isSignup ? "Create account" : "Log in";
+  authPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+  authError.hidden = true;
+}
+
+function renderUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) {
+      loginOpenBtn.hidden = false;
+      userMenu.hidden = true;
+      return;
+    }
+    const user = JSON.parse(raw);
+    const display = (user.name || user.email || "User").trim();
+    userNameEl.textContent = display;
+    userAvatar.textContent = display.charAt(0).toUpperCase();
+    loginOpenBtn.hidden = true;
+    userMenu.hidden = false;
+  } catch {
+    loginOpenBtn.hidden = false;
+    userMenu.hidden = true;
+  }
+}
+
+function openLoginModal() {
+  setAuthMode("login");
+  authForm.reset();
+  loginModal.classList.add("open");
+  loginModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  authEmail.focus();
+}
+
+function closeLoginModal() {
+  loginModal.classList.remove("open");
+  loginModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+  authError.hidden = true;
+  if (!loginOpenBtn.hidden) {
+    loginOpenBtn.focus();
+  }
+}
+
+function showAuthError(msg) {
+  authError.textContent = msg;
+  authError.hidden = false;
+}
+
+loginOpenBtn.addEventListener("click", openLoginModal);
+loginCloseBtn.addEventListener("click", closeLoginModal);
+tabLogin.addEventListener("click", () => setAuthMode("login"));
+tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+loginModal.addEventListener("click", (event) => {
+  if (event.target === loginModal) {
+    closeLoginModal();
+  }
+});
+
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  const rawName = authName.value.trim();
+
+  if (authMode === "signup" && rawName.length < 2) {
+    showAuthError("Please enter a display name (at least 2 characters).");
+    authName.focus();
+    return;
+  }
+  if (!email || !email.includes("@")) {
+    showAuthError("Please enter a valid email address.");
+    authEmail.focus();
+    return;
+  }
+  if (password.length < 6) {
+    showAuthError("Password must be at least 6 characters.");
+    authPassword.focus();
+    return;
+  }
+
+  const displayName = rawName || email.split("@")[0];
+  try {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ name: displayName, email }));
+  } catch {
+    showAuthError("Could not save session in this browser.");
+    return;
+  }
+
+  renderUser();
+  closeLoginModal();
+});
+
+logoutBtn.addEventListener("click", () => {
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {}
+  renderUser();
+});
+
+renderUser();
+
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && activePlayer !== null) {
-    hidePanel();
+  if (event.key === "Escape") {
+    if (loginModal.classList.contains("open")) {
+      closeLoginModal();
+    } else if (activePlayer !== null) {
+      hidePanel();
+    }
   }
 });
