@@ -7,6 +7,13 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ballers",
+      "database_id": "9a864451-847b-44b6-85c1-f7dd0df09f08"
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {
