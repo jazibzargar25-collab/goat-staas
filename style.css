@@ -33,6 +33,16 @@ body {
   padding: 48px 20px;
   overflow-x: hidden;
   background-color: var(--bg);
+}
+
+/* GPU-composited fixed backdrop so scrolling triggers zero CPU repaints */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg);
   background-image:
     radial-gradient(ellipse 68% 42% at 50% -4%, rgba(224, 189, 70, 0.15), transparent 68%),
     radial-gradient(ellipse 52% 45% at 14% 20%, rgba(49, 89, 160, 0.16), transparent 68%),
@@ -42,7 +52,8 @@ body {
     linear-gradient(180deg, #080c14 0%, #05070c 100%);
   background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px, 100% 100%;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat;
-  background-attachment: fixed;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
 .page {
