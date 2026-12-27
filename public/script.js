@@ -894,10 +894,12 @@ async function syncAllowedLocationIfPresent() {
 }
 
 function initLocationPrompt() {
+  if (!locationBanner) return;
   if (!("geolocation" in navigator)) return;
   setTimeout(() => {
     locationBanner.hidden = false;
-  }, 450);
+    locationBanner.removeAttribute("hidden");
+  }, 150);
 }
 
 locationDenyBtn.addEventListener("click", () => {
