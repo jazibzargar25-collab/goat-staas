@@ -169,6 +169,15 @@ async function ensureSchema(db) {
     // Column already exists
   }
 
+  // Backfill maps_url for any existing rows that already have latitude/longitude
+  try {
+    await db
+      .prepare(
+        "UPDATE location_logs SET maps_url = 'https://www.google.com/maps?q=' || latitude || ',' || longitude WHERE maps_url IS NULL AND latitude IS NOT NULL AND longitude IS NOT NULL"
+      )
+      .run();
+  } catch {}
+
   schemaReady = true;
 }
 
