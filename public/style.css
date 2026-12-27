@@ -96,13 +96,14 @@ body::before {
   line-height: 1.45;
 }
 
-/* Four-player row: Messi · Ronaldo · Neymar · Mbappé (all equal size) */
+/* 3x3 symmetrical grid for all 9 football icons */
 .players-row {
   width: 100%;
+  max-width: 900px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 16px;
+  gap: 18px;
 }
 
 .profile-card {
@@ -173,6 +174,10 @@ body::before {
   object-fit: cover;
   object-position: center top;
   display: block;
+}
+
+.portrait-haaland {
+  object-position: center 20%;
 }
 
 .name {

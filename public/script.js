@@ -65,6 +65,85 @@ const PLAYERS = {
       "<strong>5</strong> Trophée des Champions",
       "<strong>1</strong> UEFA Super Cup (2024) &amp; <strong>1</strong> FIFA Intercontinental Cup (2024)"
     ]
+  },
+  kane: {
+    name: "Harry Kane",
+    goals: { value: 500, suffix: "+", detail: "Tottenham · Bayern · 93 England" },
+    assists: { value: 150, suffix: "+", detail: "Official club & England" },
+    dribbles: { value: 160, suffix: "+", detail: "Top-5 leagues (since 21/22)" },
+    primeYears: "2017 – Present",
+    primeClub: "Tottenham &amp; Bayern Munich Peak Era",
+    trophiesTitle: "Career Trophies &amp; Major Honors",
+    highlights: [
+      "<strong>2</strong> Bundesliga (2023–24, 2025–26) — Bayern Munich",
+      "<strong>1</strong> DFB-Pokal &amp; <strong>1</strong> DFL-Supercup (2025–26)",
+      "<strong>1</strong> Ballon d'Or (2026) &amp; <strong>2</strong> European Golden Shoe (2024, 2026)",
+      "<strong>3</strong> Premier League Golden Boot &amp; <strong>1</strong> World Cup Golden Boot (2018)"
+    ]
+  },
+  lewandowski: {
+    name: "Robert Lewandowski",
+    goals: { value: 740, suffix: "+", detail: "Dortmund · Bayern · Barca · Poland" },
+    assists: { value: 190, suffix: "+", detail: "Official club & Poland" },
+    dribbles: { value: 120, suffix: "+", detail: "Top-5 leagues (since 21/22)" },
+    primeYears: "2015 – 2022",
+    primeClub: "Bayern Munich Peak Era",
+    trophiesTitle: "Career Trophies &amp; Major Honors",
+    highlights: [
+      "<strong>1</strong> UEFA Champions League &amp; <strong>1</strong> FIFA Club World Cup (2020)",
+      "<strong>10</strong> Bundesliga (2 Dortmund, 8 Bayern)",
+      "<strong>4</strong> DFB-Pokal &amp; <strong>1</strong> UEFA Super Cup (2020)",
+      "<strong>1</strong> Polish Ekstraklasa &amp; La Liga titles (Barcelona)",
+      "<strong>2</strong> The Best FIFA Men's Player (2020, 2021) &amp; <strong>2</strong> Golden Shoe"
+    ]
+  },
+  haaland: {
+    name: "Erling Haaland",
+    goals: { value: 300, suffix: "+", detail: "Club & 68+ Norway" },
+    assists: { value: 45, suffix: "+", detail: "Official club & Norway" },
+    dribbles: { value: 75, suffix: "+", detail: "Top-5 leagues (since 21/22)" },
+    primeYears: "2022 – Present",
+    primeClub: "Manchester City Peak Era",
+    trophiesTitle: "Career Trophies &amp; Major Honors",
+    highlights: [
+      "<strong>1</strong> UEFA Champions League &amp; <strong>1</strong> FIFA Club World Cup (2023)",
+      "<strong>1</strong> UEFA Super Cup (2023)",
+      "<strong>2+</strong> Premier League &amp; <strong>1</strong> FA Cup (2023)",
+      "<strong>2</strong> Austrian Bundesliga, <strong>1</strong> Austrian Cup &amp; <strong>1</strong> DFB-Pokal",
+      "Multiple Premier League Golden Boots &amp; Gerd Müller Trophy"
+    ]
+  },
+  vinicius: {
+    name: "Vinícius Jr.",
+    goals: { value: 120, suffix: "+", detail: "Flamengo · Real Madrid · Brazil" },
+    assists: { value: 85, suffix: "+", detail: "Official club & Brazil" },
+    dribbles: { value: 450, suffix: "+", detail: "La Liga tracked + 160+ UCL" },
+    primeYears: "2021 – Present",
+    primeClub: "Real Madrid Peak Era",
+    trophiesTitle: "Career Trophies &amp; Major Honors",
+    highlights: [
+      "<strong>2+</strong> UEFA Champions League (2022 Final winner)",
+      "Multiple La Liga &amp; Supercopa de España titles",
+      "FIFA Club World Cup &amp; UEFA Super Cup honors",
+      "<strong>1</strong> UEFA Champions League Player of the Season",
+      "South American U-15 (2015) &amp; U-17 (2017) titles"
+    ]
+  },
+  pele: {
+    name: "Pelé",
+    goals: { value: 757, suffix: "", detail: "Official FIFA (1,279 incl. friendlies)" },
+    assists: { value: 10, suffix: "+", detail: "FIFA World Cup record (club untracked)" },
+    dribbles: { value: null, display: "—", detail: "Not tracked in Pelé's era" },
+    primeYears: "1958 – 1970",
+    primeClub: "Santos &amp; Brazil Peak Era",
+    trophiesTitle: "Career Trophies &amp; Major Honors",
+    highlights: [
+      "<strong>3</strong> FIFA World Cup (1958, 1962, 1970 — all-time record)",
+      "<strong>2</strong> Copa Libertadores &amp; <strong>2</strong> Intercontinental Cup (1962, 1963)",
+      "<strong>5</strong> Taça Brasil / Série A (1961–1965)",
+      "<strong>10</strong> Campeonato Paulista &amp; <strong>3</strong> Torneio Rio-São Paulo",
+      "<strong>1</strong> NASL Soccer Bowl (1977) &amp; FIFA Player of the Century"
+    ]
   }
 };
 
@@ -97,10 +176,16 @@ function stopAnimation() {
 function animateCounters(player) {
   stopAnimation();
   const entries = [
-    { el: statGoals, target: player.goals.value, suffix: player.goals.suffix, last: "" },
-    { el: statAssists, target: player.assists.value, suffix: player.assists.suffix, last: "" },
-    { el: statDribbles, target: player.dribbles.value, suffix: player.dribbles.suffix, last: "" }
+    { el: statGoals, target: player.goals.value, suffix: player.goals.suffix, display: player.goals.display, last: "" },
+    { el: statAssists, target: player.assists.value, suffix: player.assists.suffix, display: player.assists.display, last: "" },
+    { el: statDribbles, target: player.dribbles.value, suffix: player.dribbles.suffix, display: player.dribbles.display, last: "" }
   ];
+
+  entries.forEach((entry) => {
+    if (entry.target === null) {
+      entry.el.textContent = entry.display || "—";
+    }
+  });
 
   const duration = 380;
   const startTime = performance.now();
@@ -110,6 +195,7 @@ function animateCounters(player) {
     const eased = 1 - Math.pow(1 - progress, 3);
 
     entries.forEach((entry) => {
+      if (entry.target === null) return;
       const current = Math.round(entry.target * eased);
       const text = current.toLocaleString() + (progress === 1 ? entry.suffix : "");
       if (text !== entry.last) {
