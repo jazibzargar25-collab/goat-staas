@@ -9,6 +9,12 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="compare-bar">
+    <button id="compare-open-btn" class="compare-btn" type="button" aria-haspopup="dialog" aria-controls="compare-modal">
+      Compare
+    </button>
+  </div>
+
   <div class="auth-bar" id="auth-bar">
     <button id="login-open-btn" class="login-btn" type="button" aria-haspopup="dialog" aria-controls="login-modal">
       Log in
@@ -248,6 +254,74 @@
       </button>
     </section>
   </main>
+
+  <!-- 2-Player Head-to-Head Comparison Modal -->
+  <div id="compare-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="compare-title" aria-hidden="true">
+    <div class="modal-card compare-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Head-to-Head</span>
+          <h2 id="compare-title" class="modal-title">Compare Players</h2>
+        </div>
+        <button id="compare-close-btn" class="modal-close-btn" type="button" aria-label="Close comparison dialog">
+          &times;
+        </button>
+      </div>
+
+      <div class="compare-selectors">
+        <div class="selector-box p1-box">
+          <label for="compare-p1"><span class="color-dot p1-dot"></span>Player 1</label>
+          <select id="compare-p1"></select>
+        </div>
+
+        <button id="compare-swap-btn" class="swap-btn" type="button" title="Swap players" aria-label="Swap players">
+          &#8644;
+        </button>
+
+        <div class="selector-box p2-box">
+          <label for="compare-p2"><span class="color-dot p2-dot"></span>Player 2</label>
+          <select id="compare-p2"></select>
+        </div>
+      </div>
+
+      <div class="compare-scroll">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th class="compare-p1-th">
+                <div class="compare-player-head">
+                  <img id="cmp-p1-img" src="messi.jpg" alt="" />
+                  <span id="cmp-p1-name">Messi</span>
+                </div>
+              </th>
+              <th class="compare-metric-th">Category</th>
+              <th class="compare-p2-th">
+                <div class="compare-player-head">
+                  <img id="cmp-p2-img" src="ronaldo.jpg" alt="" />
+                  <span id="cmp-p2-name">Ronaldo</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="compare-tbody"></tbody>
+        </table>
+
+        <section class="radar-section" aria-label="Web graph comparison">
+          <h3 class="radar-title">Web Graph Comparison</h3>
+          <div class="radar-wrap">
+            <svg id="radar-svg" class="radar-svg" viewBox="0 0 420 360" role="img" aria-label="Six-axis radar chart comparing the two selected players"></svg>
+          </div>
+          <div class="radar-legend">
+            <span class="legend-item"><span class="legend-swatch p1-swatch"></span><span id="legend-p1-name">Lionel Messi</span></span>
+            <span class="legend-item"><span class="legend-swatch p2-swatch"></span><span id="legend-p2-name">Cristiano Ronaldo</span></span>
+          </div>
+          <p class="radar-note">
+            Scaled relative to the highest value among all 9 icons. Pelé's club assists and dribbles were not tracked in his era.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
 
   <!-- Login / Sign up modal (client-side preview) -->
   <div id="login-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-hidden="true">

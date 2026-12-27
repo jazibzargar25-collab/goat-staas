@@ -468,9 +468,404 @@ if (authErrorParam) {
   window.history.replaceState({}, "", window.location.pathname);
 }
 
+/* 2-Player Head-to-Head Comparison + SVG Radar / Web Graph */
+const COMPARE_DATA = {
+  messi: {
+    name: "Lionel Messi",
+    short: "Messi",
+    img: "messi.jpg",
+    goals: 937,
+    goalsText: "937",
+    assists: 420,
+    assistsText: "420+",
+    dribbles: 4114,
+    dribblesText: "4,114",
+    trophies: 45,
+    trophiesText: "45",
+    european: 4,
+    europeanText: "4 UCL",
+    worldCups: 1,
+    worldCupsText: "1 (2022)",
+    ballonDor: 8,
+    ballonDorText: "8",
+    prime: "2011 – 2019"
+  },
+  ronaldo: {
+    name: "Cristiano Ronaldo",
+    short: "Ronaldo",
+    img: "ronaldo.jpg",
+    goals: 991,
+    goalsText: "991",
+    assists: 263,
+    assistsText: "263",
+    dribbles: 1965,
+    dribblesText: "1,965",
+    trophies: 35,
+    trophiesText: "35",
+    european: 5,
+    europeanText: "5 UCL",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 5,
+    ballonDorText: "5",
+    prime: "2011 – 2018"
+  },
+  neymar: {
+    name: "Neymar Jr.",
+    short: "Neymar",
+    img: "neymar.jpg",
+    goals: 501,
+    goalsText: "501",
+    assists: 296,
+    assistsText: "296",
+    dribbles: 3000,
+    dribblesText: "3,000+ est.",
+    trophies: 30,
+    trophiesText: "30+",
+    european: 2,
+    europeanText: "1 UCL · 1 Lib.",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 0,
+    ballonDorText: "0",
+    prime: "2014 – 2020"
+  },
+  mbappe: {
+    name: "Kylian Mbappé",
+    short: "Mbappé",
+    img: "mbappe.jpg",
+    goals: 461,
+    goalsText: "461",
+    assists: 188,
+    assistsText: "188",
+    dribbles: 439,
+    dribblesText: "439+",
+    trophies: 22,
+    trophiesText: "22",
+    european: 0,
+    europeanText: "0",
+    worldCups: 1,
+    worldCupsText: "1 (2018)",
+    ballonDor: 0,
+    ballonDorText: "0",
+    prime: "2018 – Present"
+  },
+  kane: {
+    name: "Harry Kane",
+    short: "Kane",
+    img: "kane.jpg",
+    goals: 500,
+    goalsText: "500+",
+    assists: 150,
+    assistsText: "150+",
+    dribbles: 160,
+    dribblesText: "160+",
+    trophies: 4,
+    trophiesText: "4",
+    european: 0,
+    europeanText: "0",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 1,
+    ballonDorText: "1 (2026)",
+    prime: "2017 – Present"
+  },
+  lewandowski: {
+    name: "Robert Lewandowski",
+    short: "Lewandowski",
+    img: "lewandowski.jpg",
+    goals: 740,
+    goalsText: "740+",
+    assists: 190,
+    assistsText: "190+",
+    dribbles: 120,
+    dribblesText: "120+",
+    trophies: 24,
+    trophiesText: "24+",
+    european: 1,
+    europeanText: "1 UCL",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 0,
+    ballonDorText: "0",
+    prime: "2015 – 2022"
+  },
+  haaland: {
+    name: "Erling Haaland",
+    short: "Haaland",
+    img: "haaland.jpg",
+    goals: 300,
+    goalsText: "300+",
+    assists: 45,
+    assistsText: "45+",
+    dribbles: 75,
+    dribblesText: "75+",
+    trophies: 9,
+    trophiesText: "9+",
+    european: 1,
+    europeanText: "1 UCL",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 0,
+    ballonDorText: "0",
+    prime: "2022 – Present"
+  },
+  vinicius: {
+    name: "Vinícius Jr.",
+    short: "Vini Jr.",
+    img: "vinicius.jpg",
+    goals: 120,
+    goalsText: "120+",
+    assists: 85,
+    assistsText: "85+",
+    dribbles: 450,
+    dribblesText: "450+",
+    trophies: 12,
+    trophiesText: "12+",
+    european: 2,
+    europeanText: "2+ UCL",
+    worldCups: 0,
+    worldCupsText: "0",
+    ballonDor: 0,
+    ballonDorText: "0",
+    prime: "2021 – Present"
+  },
+  pele: {
+    name: "Pelé",
+    short: "Pelé",
+    img: "pele.jpg",
+    goals: 757,
+    goalsText: "757 (1,279*)",
+    assists: 10,
+    assistsText: "10+ WC",
+    dribbles: null,
+    dribblesText: "—",
+    trophies: 25,
+    trophiesText: "25+",
+    european: 2,
+    europeanText: "2 Lib.",
+    worldCups: 3,
+    worldCupsText: "3 (Record)",
+    ballonDor: 0,
+    ballonDorText: "0 (Hon. 2013)",
+    prime: "1958 – 1970"
+  }
+};
+
+const compareOpenBtn = document.getElementById("compare-open-btn");
+const compareModal = document.getElementById("compare-modal");
+const compareCloseBtn = document.getElementById("compare-close-btn");
+const compareP1Select = document.getElementById("compare-p1");
+const compareP2Select = document.getElementById("compare-p2");
+const compareSwapBtn = document.getElementById("compare-swap-btn");
+const cmpP1Img = document.getElementById("cmp-p1-img");
+const cmpP1Name = document.getElementById("cmp-p1-name");
+const cmpP2Img = document.getElementById("cmp-p2-img");
+const cmpP2Name = document.getElementById("cmp-p2-name");
+const compareTbody = document.getElementById("compare-tbody");
+const radarSvg = document.getElementById("radar-svg");
+const legendP1Name = document.getElementById("legend-p1-name");
+const legendP2Name = document.getElementById("legend-p2-name");
+
+function populateCompareDropdowns() {
+  const keys = Object.keys(COMPARE_DATA);
+  const optionsHtml = keys
+    .map((key) => `<option value="${key}">${COMPARE_DATA[key].name}</option>`)
+    .join("");
+  compareP1Select.innerHTML = optionsHtml;
+  compareP2Select.innerHTML = optionsHtml;
+  compareP1Select.value = "messi";
+  compareP2Select.value = "ronaldo";
+}
+
+function getBigHonorsScore(p) {
+  return p.worldCups * 4 + p.european * 1.5 + p.ballonDor * 1.2;
+}
+
+function renderRadarChart(p1, p2) {
+  const all = Object.values(COMPARE_DATA);
+  const maxGoals = Math.max(...all.map((p) => p.goals));
+  const maxAssists = Math.max(...all.map((p) => p.assists));
+  const maxDribbles = Math.max(...all.map((p) => p.dribbles || 0));
+  const maxTrophies = Math.max(...all.map((p) => p.trophies));
+  const maxBigHonors = Math.max(...all.map(getBigHonorsScore));
+  const maxGA = Math.max(...all.map((p) => p.goals + p.assists));
+
+  const axes = [
+    { label: "Goals", v1: p1.goals / maxGoals, v2: p2.goals / maxGoals },
+    { label: "Assists", v1: p1.assists / maxAssists, v2: p2.assists / maxAssists },
+    {
+      label: "Dribbles",
+      v1: p1.dribbles ? p1.dribbles / maxDribbles : 0,
+      v2: p2.dribbles ? p2.dribbles / maxDribbles : 0
+    },
+    { label: "Trophies", v1: p1.trophies / maxTrophies, v2: p2.trophies / maxTrophies },
+    {
+      label: "Big Honors",
+      v1: getBigHonorsScore(p1) / maxBigHonors,
+      v2: getBigHonorsScore(p2) / maxBigHonors
+    },
+    { label: "G + A", v1: (p1.goals + p1.assists) / maxGA, v2: (p2.goals + p2.assists) / maxGA }
+  ];
+
+  const cx = 210;
+  const cy = 180;
+  const radius = 118;
+  const levels = [0.25, 0.5, 0.75, 1];
+  const n = axes.length;
+
+  function point(i, scale) {
+    const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+    return [
+      cx + Math.cos(angle) * radius * scale,
+      cy + Math.sin(angle) * radius * scale
+    ];
+  }
+
+  function polyPoints(values) {
+    return values
+      .map((val, i) => point(i, Math.max(0, Math.min(1, val))).map((c) => c.toFixed(1)).join(","))
+      .join(" ");
+  }
+
+  const svgParts = [];
+
+  // Concentric web rings
+  levels.forEach((lvl) => {
+    const ringPts = axes.map((_, i) => point(i, lvl).map((c) => c.toFixed(1)).join(",")).join(" ");
+    svgParts.push(
+      `<polygon points="${ringPts}" fill="none" stroke="rgba(255,255,255,${lvl === 1 ? "0.22" : "0.1"})" stroke-width="1" />`
+    );
+  });
+
+  // Spokes & axis labels
+  axes.forEach((axis, i) => {
+    const [x, y] = point(i, 1);
+    svgParts.push(
+      `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1" />`
+    );
+    const [lx, ly] = point(i, 1.24);
+    svgParts.push(
+      `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="#e5e7eb" font-size="12.5" font-weight="700" letter-spacing="0.4">${axis.label}</text>`
+    );
+  });
+
+  // Player 2 polygon (Sky Blue)
+  const v2List = axes.map((a) => a.v2);
+  svgParts.push(
+    `<polygon points="${polyPoints(v2List)}" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" />`
+  );
+
+  // Player 1 polygon (Gold)
+  const v1List = axes.map((a) => a.v1);
+  svgParts.push(
+    `<polygon points="${polyPoints(v1List)}" fill="rgba(224,189,70,0.26)" stroke="#e0bd46" stroke-width="2.5" stroke-linejoin="round" />`
+  );
+
+  // Vertex dots
+  v2List.forEach((val, i) => {
+    const [x, y] = point(i, Math.max(0, Math.min(1, val)));
+    svgParts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#38bdf8" stroke="#070a10" stroke-width="1.5" />`);
+  });
+  v1List.forEach((val, i) => {
+    const [x, y] = point(i, Math.max(0, Math.min(1, val)));
+    svgParts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#e0bd46" stroke="#070a10" stroke-width="1.5" />`);
+  });
+
+  radarSvg.innerHTML = svgParts.join("");
+}
+
+function renderComparison() {
+  const p1 = COMPARE_DATA[compareP1Select.value];
+  const p2 = COMPARE_DATA[compareP2Select.value];
+  if (!p1 || !p2) return;
+
+  cmpP1Img.src = p1.img;
+  cmpP1Img.alt = p1.name;
+  cmpP1Name.textContent = p1.short;
+  cmpP2Img.src = p2.img;
+  cmpP2Img.alt = p2.name;
+  cmpP2Name.textContent = p2.short;
+  legendP1Name.textContent = p1.name;
+  legendP2Name.textContent = p2.name;
+
+  const rows = [
+    { label: "Goals", v1: p1.goals, v2: p2.goals, t1: p1.goalsText, t2: p2.goalsText },
+    { label: "Assists", v1: p1.assists, v2: p2.assists, t1: p1.assistsText, t2: p2.assistsText },
+    {
+      label: "Dribbles",
+      v1: p1.dribbles,
+      v2: p2.dribbles,
+      t1: p1.dribblesText,
+      t2: p2.dribblesText
+    },
+    {
+      label: "Goal Contributions (G+A)",
+      v1: p1.goals + p1.assists,
+      v2: p2.goals + p2.assists,
+      t1: (p1.goals + p1.assists).toLocaleString(),
+      t2: (p2.goals + p2.assists).toLocaleString()
+    },
+    { label: "Senior Trophies", v1: p1.trophies, v2: p2.trophies, t1: p1.trophiesText, t2: p2.trophiesText },
+    { label: "UCL / Libertadores", v1: p1.european, v2: p2.european, t1: p1.europeanText, t2: p2.europeanText },
+    { label: "FIFA World Cup", v1: p1.worldCups, v2: p2.worldCups, t1: p1.worldCupsText, t2: p2.worldCupsText },
+    { label: "Ballon d'Or", v1: p1.ballonDor, v2: p2.ballonDor, t1: p1.ballonDorText, t2: p2.ballonDorText },
+    { label: "Prime Years", v1: null, v2: null, t1: p1.prime, t2: p2.prime }
+  ];
+
+  compareTbody.innerHTML = rows
+    .map((row) => {
+      const canCompare = row.v1 !== null && row.v2 !== null;
+      const p1Wins = canCompare && row.v1 > row.v2;
+      const p2Wins = canCompare && row.v2 > row.v1;
+      const c1 = p1Wins ? "cmp-win-p1" : "cmp-val";
+      const c2 = p2Wins ? "cmp-win-p2" : "cmp-val";
+      const v1Html = p1Wins ? `<span class="cmp-badge">${row.t1}</span>` : row.t1;
+      const v2Html = p2Wins ? `<span class="cmp-badge">${row.t2}</span>` : row.t2;
+      return `<tr><td class="${c1}">${v1Html}</td><td class="cmp-label">${row.label}</td><td class="${c2}">${v2Html}</td></tr>`;
+    })
+    .join("");
+
+  renderRadarChart(p1, p2);
+}
+
+function openCompareModal() {
+  renderComparison();
+  compareModal.classList.add("open");
+  compareModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  compareP1Select.focus();
+}
+
+function closeCompareModal() {
+  compareModal.classList.remove("open");
+  compareModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+  compareOpenBtn.focus();
+}
+
+populateCompareDropdowns();
+compareOpenBtn.addEventListener("click", openCompareModal);
+compareCloseBtn.addEventListener("click", closeCompareModal);
+compareP1Select.addEventListener("change", renderComparison);
+compareP2Select.addEventListener("change", renderComparison);
+compareSwapBtn.addEventListener("click", () => {
+  const tmp = compareP1Select.value;
+  compareP1Select.value = compareP2Select.value;
+  compareP2Select.value = tmp;
+  renderComparison();
+});
+compareModal.addEventListener("click", (event) => {
+  if (event.target === compareModal) {
+    closeCompareModal();
+  }
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    if (loginModal.classList.contains("open")) {
+    if (compareModal.classList.contains("open")) {
+      closeCompareModal();
+    } else if (loginModal.classList.contains("open")) {
       closeLoginModal();
     } else if (activePlayer !== null) {
       hidePanel();
