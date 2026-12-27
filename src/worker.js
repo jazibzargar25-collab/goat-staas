@@ -122,14 +122,144 @@ async function ensureSchema(db) {
         email TEXT NOT NULL,
         method TEXT NOT NULL DEFAULT 'email',
         country TEXT,
+        region TEXT,
+        state TEXT,
+        district TEXT,
+        city TEXT,
         logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     `),
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS location_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        name TEXT,
+        email TEXT,
+        source TEXT NOT NULL DEFAULT 'gps',
+        state TEXT,
+        district TEXT,
+        city TEXT,
+        region TEXT,
+        country TEXT,
+        latitude REAL,
+        longitude REAL,
+        recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+      )
+    `),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_login_logs_time ON login_logs (logged_in_at DESC)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_location_logs_time ON location_logs (recorded_at DESC)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)`)
   ]);
+
+  // Safely add new columns to existing login_logs tables created before this update
+  for (const col of ["region TEXT", "state TEXT", "district TEXT", "city TEXT"]) {
+    try {
+      await db.prepare(`ALTER TABLE login_logs ADD COLUMN ${col}`).run();
+    } catch {
+      // Column already exists
+    }
+  }
+
   schemaReady = true;
+}
+
+function getCfLocation(request) {
+  const cf = request.cf || {};
+  const country = request.headers.get("CF-IPCountry") || cf.country || null;
+  const region = cf.region || null;
+  const city = cf.city || null;
+  return { country, region, state: region, district: null, city };
+}
+
+async function reverseGeocode(lat, lon) {
+  try {
+    const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&accept-language=en`;
+    const res = await fetch(geoUrl, {
+      headers: {
+        "User-Agent": "b-allers-stats/1.0 (https://b-allers.ballknowladge.workers.dev)"
+      }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const addr = data?.address || {};
+    return {
+      state: addr.state || null,
+      district: addr.state_district || addr.county || addr.city_district || null,
+      city: addr.city || addr.town || addr.village || addr.municipality || null,
+      region: addr.region || addr.state || null,
+      country: addr.country_code ? addr.country_code.toUpperCase() : null
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function handleSaveLocation(request, env) {
+  const body = await request.json().catch(() => null);
+  const rawLat = Number(body?.latitude);
+  const rawLon = Number(body?.longitude);
+
+  if (!Number.isFinite(rawLat) || !Number.isFinite(rawLon) || rawLat < -90 || rawLat > 90 || rawLon < -180 || rawLon > 180) {
+    return json({ error: "Invalid coordinates." }, 400);
+  }
+
+  // Round to ~110m area for privacy while preserving state, district, and city accuracy
+  const lat = Math.round(rawLat * 1000) / 1000;
+  const lon = Math.round(rawLon * 1000) / 1000;
+
+  const cfLoc = getCfLocation(request);
+  const geo = await reverseGeocode(lat, lon);
+  const location = {
+    state: geo?.state || cfLoc.state || null,
+    district: geo?.district || null,
+    city: geo?.city || cfLoc.city || null,
+    region: geo?.region || cfLoc.region || null,
+    country: geo?.country || cfLoc.country || null
+  };
+
+  const sessionUser = await getSessionUser(request, env.DB);
+  const userId = sessionUser?.id || null;
+  const userName = sessionUser?.name || "Guest";
+  const userEmail = sessionUser?.email || null;
+
+  await env.DB.prepare(
+    `INSERT INTO location_logs (user_id, name, email, source, state, district, city, region, country, latitude, longitude)
+     VALUES (?, ?, ?, 'gps', ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      userId,
+      userName,
+      userEmail,
+      location.state,
+      location.district,
+      location.city,
+      location.region,
+      location.country,
+      lat,
+      lon
+    )
+    .run();
+
+  if (userId) {
+    await env.DB.prepare(
+      `UPDATE login_logs
+       SET state = COALESCE(?, state),
+           district = COALESCE(?, district),
+           city = COALESCE(?, city),
+           region = COALESCE(?, region),
+           country = COALESCE(?, country)
+       WHERE id = (
+         SELECT id FROM login_logs WHERE user_id = ? ORDER BY logged_in_at DESC, id DESC LIMIT 1
+       )`
+    )
+      .bind(location.state, location.district, location.city, location.region, location.country, userId)
+      .run();
+  }
+
+  logEvent("location_saved", { userId, state: location.state, district: location.district, country: location.country });
+  return json({ ok: true, location }, 201);
 }
 
 async function createSession(db, userId) {
@@ -219,16 +349,16 @@ async function handleSignup(request, env) {
     .run();
 
   const userId = insertUser.meta.last_row_id;
-  const country = request.headers.get("CF-IPCountry") || null;
+  const loc = getCfLocation(request);
 
   await env.DB.prepare(
-    "INSERT INTO login_logs (user_id, name, email, method, country) VALUES (?, ?, ?, 'signup', ?)"
+    "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'signup', ?, ?, ?, ?, ?)"
   )
-    .bind(userId, name, email, country)
+    .bind(userId, name, email, loc.country, loc.region, loc.state, loc.district, loc.city)
     .run();
 
   const rawToken = await createSession(env.DB, userId);
-  logEvent("auth_signup", { userId, country });
+  logEvent("auth_signup", { userId, country: loc.country, region: loc.region });
 
   return json(
     { user: { name, email } },
@@ -262,17 +392,17 @@ async function handleLogin(request, env) {
     return json({ error: "Invalid email or password." }, 401);
   }
 
-  const country = request.headers.get("CF-IPCountry") || null;
+  const loc = getCfLocation(request);
 
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id),
     env.DB.prepare(
-      "INSERT INTO login_logs (user_id, name, email, method, country) VALUES (?, ?, ?, 'email', ?)"
-    ).bind(user.id, user.name, user.email, country)
+      "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?)"
+    ).bind(user.id, user.name, user.email, loc.country, loc.region, loc.state, loc.district, loc.city)
   ]);
 
   const rawToken = await createSession(env.DB, user.id);
-  logEvent("auth_login_success", { userId: user.id, country });
+  logEvent("auth_login_success", { userId: user.id, country: loc.country, region: loc.region });
 
   return json(
     { user: { name: user.name, email: user.email } },
@@ -388,7 +518,6 @@ async function handleGoogleCallback(request, env, url) {
   }
 
   const displayName = (profile.name || email.split("@")[0] || "User").trim().slice(0, 60);
-  const country = request.headers.get("CF-IPCountry") || null;
 
   let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?")
     .bind(email)
@@ -415,14 +544,15 @@ async function handleGoogleCallback(request, env, url) {
       .run();
   }
 
+  const loc = getCfLocation(request);
   await env.DB.prepare(
-    "INSERT INTO login_logs (user_id, name, email, method, country) VALUES (?, ?, ?, 'google', ?)"
+    "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'google', ?, ?, ?, ?, ?)"
   )
-    .bind(user.id, user.name, user.email, country)
+    .bind(user.id, user.name, user.email, loc.country, loc.region, loc.state, loc.district, loc.city)
     .run();
 
   const rawToken = await createSession(env.DB, user.id);
-  logEvent("auth_google_success", { userId: user.id, country });
+  logEvent("auth_google_success", { userId: user.id, country: loc.country, region: loc.region });
 
   const headers = new Headers();
   headers.set("Location", "/");
@@ -468,6 +598,9 @@ export default {
         }
         if (url.pathname === "/api/me" && request.method === "GET") {
           return await handleMe(request, env);
+        }
+        if (url.pathname === "/api/location" && request.method === "POST") {
+          return await handleSaveLocation(request, env);
         }
 
         return json({ error: "Not found" }, 404);

@@ -861,6 +861,63 @@ compareModal.addEventListener("click", (event) => {
   }
 });
 
+/* Consent-based Location Permission Banner */
+const LOCATION_CHOICE_KEY = "ballers_location_choice";
+const locationBanner = document.getElementById("location-banner");
+const locationAllowBtn = document.getElementById("location-allow-btn");
+const locationDenyBtn = document.getElementById("location-deny-btn");
+
+function initLocationPrompt() {
+  if (!("geolocation" in navigator)) return;
+  try {
+    if (localStorage.getItem(LOCATION_CHOICE_KEY)) return;
+  } catch {}
+  setTimeout(() => {
+    locationBanner.hidden = false;
+  }, 600);
+}
+
+locationDenyBtn.addEventListener("click", () => {
+  try {
+    localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
+  } catch {}
+  locationBanner.hidden = true;
+});
+
+locationAllowBtn.addEventListener("click", () => {
+  locationAllowBtn.disabled = true;
+  locationAllowBtn.textContent = "Requesting...";
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        localStorage.setItem(LOCATION_CHOICE_KEY, "allowed");
+      } catch {}
+      try {
+        await fetch("/api/location", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude
+          })
+        });
+      } catch {}
+      locationBanner.hidden = true;
+    },
+    () => {
+      try {
+        localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
+      } catch {}
+      locationBanner.hidden = true;
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+  );
+});
+
+initLocationPrompt();
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (compareModal.classList.contains("open")) {

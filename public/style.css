@@ -1028,6 +1028,86 @@ body::before {
   text-align: center;
 }
 
+/* Consent-based Location Banner */
+.location-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 28px));
+  background-color: #0d1118;
+  border: 1px solid rgba(224, 189, 70, 0.38);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  z-index: 40;
+  text-align: left;
+  animation: panelIn 0.22s ease-out both;
+}
+
+.location-banner[hidden] {
+  display: none;
+}
+
+.location-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 240px;
+}
+
+.location-text strong {
+  font-size: 0.9rem;
+  color: #ffffff;
+}
+
+.location-text span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.location-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.loc-btn {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+}
+
+.loc-deny {
+  background: rgba(255, 255, 255, 0.06);
+  color: #d6dbe4;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.loc-deny:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.loc-allow {
+  background: var(--accent);
+  color: #06080d;
+  border: none;
+}
+
+.loc-allow:hover {
+  opacity: 0.92;
+}
+
 body.modal-open {
   overflow: hidden;
 }

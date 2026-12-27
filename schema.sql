@@ -1,5 +1,5 @@
--- Cloudflare D1 schema for b-allers authentication & login tracking
--- Paste into Cloudflare Dashboard -> D1 -> ballers-auth -> Console (optional: the Worker also auto-creates these tables on first request).
+-- Cloudflare D1 schema for b-allers authentication, login tracking & optional consent-based location logs
+-- The Worker auto-creates and migrates these tables on first request.
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,9 +27,31 @@ CREATE TABLE IF NOT EXISTS login_logs (
   email TEXT NOT NULL,
   method TEXT NOT NULL DEFAULT 'email',
   country TEXT,
+  region TEXT,
+  state TEXT,
+  district TEXT,
+  city TEXT,
   logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS location_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  name TEXT,
+  email TEXT,
+  source TEXT NOT NULL DEFAULT 'gps',
+  state TEXT,
+  district TEXT,
+  city TEXT,
+  region TEXT,
+  country TEXT,
+  latitude REAL,
+  longitude REAL,
+  recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_login_logs_time ON login_logs (logged_in_at DESC);
+CREATE INDEX IF NOT EXISTS idx_location_logs_time ON location_logs (recorded_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
