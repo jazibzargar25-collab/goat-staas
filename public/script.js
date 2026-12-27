@@ -442,6 +442,7 @@ authForm.addEventListener("submit", async (event) => {
     }
 
     renderUser(data.user);
+    await syncAllowedLocationIfPresent();
     closeLoginModal();
   } catch {
     showAuthError("Network error. Please check your connection and try again.");
@@ -863,9 +864,32 @@ compareModal.addEventListener("click", (event) => {
 
 /* Consent-based Location Permission Banner */
 const LOCATION_CHOICE_KEY = "ballers_location_choice";
+const LOCATION_COORDS_KEY = "ballers_session_coords";
 const locationBanner = document.getElementById("location-banner");
 const locationAllowBtn = document.getElementById("location-allow-btn");
 const locationDenyBtn = document.getElementById("location-deny-btn");
+
+async function sendLocationToServer(latitude, longitude) {
+  try {
+    await fetch("/api/location", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ latitude, longitude })
+    });
+  } catch {}
+}
+
+async function syncAllowedLocationIfPresent() {
+  try {
+    const raw = sessionStorage.getItem(LOCATION_COORDS_KEY);
+    if (!raw) return;
+    const coords = JSON.parse(raw);
+    if (Number.isFinite(coords?.latitude) && Number.isFinite(coords?.longitude)) {
+      await sendLocationToServer(coords.latitude, coords.longitude);
+    }
+  } catch {}
+}
 
 function initLocationPrompt() {
   if (!("geolocation" in navigator)) return;
@@ -880,6 +904,7 @@ function initLocationPrompt() {
 locationDenyBtn.addEventListener("click", () => {
   try {
     localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
+    sessionStorage.removeItem(LOCATION_COORDS_KEY);
   } catch {}
   locationBanner.hidden = true;
 });
@@ -890,25 +915,18 @@ locationAllowBtn.addEventListener("click", () => {
 
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
+      const { latitude, longitude } = pos.coords;
       try {
         localStorage.setItem(LOCATION_CHOICE_KEY, "allowed");
+        sessionStorage.setItem(LOCATION_COORDS_KEY, JSON.stringify({ latitude, longitude }));
       } catch {}
-      try {
-        await fetch("/api/location", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude
-          })
-        });
-      } catch {}
+      await sendLocationToServer(latitude, longitude);
       locationBanner.hidden = true;
     },
     () => {
       try {
         localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
+        sessionStorage.removeItem(LOCATION_COORDS_KEY);
       } catch {}
       locationBanner.hidden = true;
     },
