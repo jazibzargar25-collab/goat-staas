@@ -206,7 +206,46 @@ function getCfLocation(request) {
   return { country, state, district: null, village_or_town: villageOrTown };
 }
 
-async function reverseGeocode(lat, lon) {
+function pickGoogleComponent(components, types) {
+  for (const type of types) {
+    const match = components.find((c) => Array.isArray(c.types) && c.types.includes(type));
+    if (match) return match;
+  }
+  return null;
+}
+
+async function reverseGeocodeGoogle(lat, lon, apiKey) {
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(`${lat},${lon}`)}&language=en&key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.status !== "OK" || !Array.isArray(data.results) || data.results.length === 0) {
+      return null;
+    }
+
+    const components = data.results.flatMap((r) => r.address_components || []);
+    const state = pickGoogleComponent(components, ["administrative_area_level_1"])?.long_name || null;
+    const district =
+      pickGoogleComponent(components, ["administrative_area_level_2", "administrative_area_level_3"])?.long_name || null;
+    const villageOrTown =
+      pickGoogleComponent(components, ["locality", "sublocality_level_1", "sublocality", "administrative_area_level_3"])?.long_name || null;
+    const country = pickGoogleComponent(components, ["country"])?.short_name || null;
+
+    return { state, district, village_or_town: villageOrTown, country };
+  } catch {
+    return null;
+  }
+}
+
+async function reverseGeocode(lat, lon, env) {
+  if (env?.GOOGLE_MAPS_API_KEY) {
+    const googleGeo = await reverseGeocodeGoogle(lat, lon, env.GOOGLE_MAPS_API_KEY);
+    if (googleGeo && (googleGeo.state || googleGeo.district || googleGeo.village_or_town)) {
+      return googleGeo;
+    }
+  }
+
   try {
     const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&accept-language=en`;
     const res = await fetch(geoUrl, {
@@ -242,7 +281,7 @@ async function handleSaveLocation(request, env) {
   const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
 
   const cfLoc = getCfLocation(request);
-  const geo = await reverseGeocode(lat, lon);
+  const geo = await reverseGeocode(lat, lon, env);
   const location = {
     state: geo?.state || cfLoc.state || null,
     district: geo?.district || null,
