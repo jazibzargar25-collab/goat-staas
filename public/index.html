@@ -382,17 +382,20 @@
     </div>
   </div>
 
-  <!-- Consent-based Location Prompt Banner -->
-  <aside id="location-banner" class="location-banner" role="dialog" aria-label="Location permission" hidden>
-    <div class="location-text">
-      <strong>Share your location?</strong>
-      <span>If you allow, your approximate city, district, state, and region are saved in our database.</span>
+  <!-- Consent-based Location Permission Dialog (centered) -->
+  <div id="location-banner" class="location-overlay" role="dialog" aria-modal="true" aria-labelledby="location-title" hidden>
+    <div class="location-dialog">
+      <div class="location-icon" aria-hidden="true">&#128205;</div>
+      <h2 id="location-title" class="location-title">Allow Location Access?</h2>
+      <p class="location-desc">
+        If you allow, your approximate city, district, state, and region will be saved in our database.
+      </p>
+      <div class="location-actions">
+        <button id="location-deny-btn" class="loc-btn loc-deny" type="button">Don't Allow</button>
+        <button id="location-allow-btn" class="loc-btn loc-allow" type="button">Allow</button>
+      </div>
     </div>
-    <div class="location-actions">
-      <button id="location-deny-btn" class="loc-btn loc-deny" type="button">No thanks</button>
-      <button id="location-allow-btn" class="loc-btn loc-allow" type="button">Allow</button>
-    </div>
-  </aside>
+  </div>
 
   <script src="script.js"></script>
 </body>
