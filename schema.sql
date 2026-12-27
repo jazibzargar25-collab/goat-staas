@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS login_logs (
   state TEXT,
   district TEXT,
   city TEXT,
+  maps_url TEXT,
   logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS location_logs (
   country TEXT,
   latitude REAL,
   longitude REAL,
+  maps_url TEXT,
   recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );

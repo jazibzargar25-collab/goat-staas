@@ -126,6 +126,7 @@ async function ensureSchema(db) {
         state TEXT,
         district TEXT,
         city TEXT,
+        maps_url TEXT,
         logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
@@ -144,6 +145,7 @@ async function ensureSchema(db) {
         country TEXT,
         latitude REAL,
         longitude REAL,
+        maps_url TEXT,
         recorded_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
       )
@@ -153,13 +155,18 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)`)
   ]);
 
-  // Safely add new columns to existing login_logs tables created before this update
-  for (const col of ["region TEXT", "state TEXT", "district TEXT", "city TEXT"]) {
+  // Safely add new columns to existing tables created before this update
+  for (const col of ["region TEXT", "state TEXT", "district TEXT", "city TEXT", "maps_url TEXT"]) {
     try {
       await db.prepare(`ALTER TABLE login_logs ADD COLUMN ${col}`).run();
     } catch {
       // Column already exists
     }
+  }
+  try {
+    await db.prepare("ALTER TABLE location_logs ADD COLUMN maps_url TEXT").run();
+  } catch {
+    // Column already exists
   }
 
   schemaReady = true;
@@ -205,9 +212,9 @@ async function handleSaveLocation(request, env) {
     return json({ error: "Invalid coordinates." }, 400);
   }
 
-  // Round to ~110m area for privacy while preserving state, district, and city accuracy
-  const lat = Math.round(rawLat * 1000) / 1000;
-  const lon = Math.round(rawLon * 1000) / 1000;
+  const lat = Math.round(rawLat * 100000) / 100000;
+  const lon = Math.round(rawLon * 100000) / 100000;
+  const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
 
   const cfLoc = getCfLocation(request);
   const geo = await reverseGeocode(lat, lon);
@@ -216,7 +223,8 @@ async function handleSaveLocation(request, env) {
     district: geo?.district || null,
     city: geo?.city || cfLoc.city || null,
     region: geo?.region || cfLoc.region || null,
-    country: geo?.country || cfLoc.country || null
+    country: geo?.country || cfLoc.country || null,
+    mapsUrl
   };
 
   const sessionUser = await getSessionUser(request, env.DB);
@@ -225,8 +233,8 @@ async function handleSaveLocation(request, env) {
   const userEmail = sessionUser?.email || null;
 
   await env.DB.prepare(
-    `INSERT INTO location_logs (user_id, name, email, source, state, district, city, region, country, latitude, longitude)
-     VALUES (?, ?, ?, 'gps', ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO location_logs (user_id, name, email, source, state, district, city, region, country, latitude, longitude, maps_url)
+     VALUES (?, ?, ?, 'gps', ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       userId,
@@ -238,7 +246,8 @@ async function handleSaveLocation(request, env) {
       location.region,
       location.country,
       lat,
-      lon
+      lon,
+      mapsUrl
     )
     .run();
 
@@ -249,12 +258,13 @@ async function handleSaveLocation(request, env) {
            district = COALESCE(?, district),
            city = COALESCE(?, city),
            region = COALESCE(?, region),
-           country = COALESCE(?, country)
+           country = COALESCE(?, country),
+           maps_url = ?
        WHERE id = (
          SELECT id FROM login_logs WHERE user_id = ? ORDER BY logged_in_at DESC, id DESC LIMIT 1
        )`
     )
-      .bind(location.state, location.district, location.city, location.region, location.country, userId)
+      .bind(location.state, location.district, location.city, location.region, location.country, mapsUrl, userId)
       .run();
   }
 
