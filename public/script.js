@@ -862,8 +862,7 @@ compareModal.addEventListener("click", (event) => {
   }
 });
 
-/* Consent-based Location Permission Banner */
-const LOCATION_CHOICE_KEY = "ballers_location_choice";
+/* Consent-based Location Permission Dialog */
 const LOCATION_COORDS_KEY = "ballers_session_coords";
 const locationBanner = document.getElementById("location-banner");
 const locationAllowBtn = document.getElementById("location-allow-btn");
@@ -896,17 +895,13 @@ async function syncAllowedLocationIfPresent() {
 
 function initLocationPrompt() {
   if (!("geolocation" in navigator)) return;
-  try {
-    if (localStorage.getItem(LOCATION_CHOICE_KEY)) return;
-  } catch {}
   setTimeout(() => {
     locationBanner.hidden = false;
-  }, 600);
+  }, 450);
 }
 
 locationDenyBtn.addEventListener("click", () => {
   try {
-    localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
     sessionStorage.removeItem(LOCATION_COORDS_KEY);
   } catch {}
   locationBanner.hidden = true;
@@ -938,7 +933,6 @@ locationAllowBtn.addEventListener("click", () => {
     async (pos) => {
       const { latitude, longitude } = pos.coords;
       try {
-        localStorage.setItem(LOCATION_CHOICE_KEY, "allowed");
         sessionStorage.setItem(LOCATION_COORDS_KEY, JSON.stringify({ latitude, longitude }));
       } catch {}
       locationBanner.hidden = true;
@@ -956,7 +950,6 @@ locationAllowBtn.addEventListener("click", () => {
       locationAllowBtn.textContent = "Allow";
       if (err && err.code === 1) {
         try {
-          localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
           sessionStorage.removeItem(LOCATION_COORDS_KEY);
         } catch {}
         showLocationToast("Location permission blocked by browser or Windows Settings.", true);
