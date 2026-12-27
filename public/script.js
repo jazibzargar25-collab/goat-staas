@@ -871,13 +871,16 @@ const locationDenyBtn = document.getElementById("location-deny-btn");
 
 async function sendLocationToServer(latitude, longitude) {
   try {
-    await fetch("/api/location", {
+    const res = await fetch("/api/location", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       body: JSON.stringify({ latitude, longitude })
     });
-  } catch {}
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function syncAllowedLocationIfPresent() {
@@ -941,8 +944,11 @@ locationAllowBtn.addEventListener("click", () => {
       locationBanner.hidden = true;
       locationAllowBtn.disabled = false;
       locationAllowBtn.textContent = "Allow";
-      await sendLocationToServer(latitude, longitude);
-      showLocationToast("Location saved successfully.");
+      const saved = await sendLocationToServer(latitude, longitude);
+      showLocationToast(
+        saved ? "Location saved successfully." : "Could not save location to database.",
+        !saved
+      );
     },
     (err) => {
       locationBanner.hidden = true;
