@@ -4,234 +4,143 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="dUq4PJCA4YcAOY9JsXfGUbBoWkjXXjtgtFJ5uOrmRpU" />
-  <meta name="description" content="Career statistics for Messi, Ronaldo, Neymar, Mbappé, Kane, Lewandowski, Haaland, Vinícius Jr., and Pelé — goals, assists, dribbles, prime years, and career trophies." />
-  <title>Football Icons — Career Stats</title>
-  <link rel="stylesheet" href="style.css?v=20261227b" />
+  <meta name="description" content="Career statistics for Messi, Ronaldo, Neymar, Mbappé, Kane, Lewandowski, Haaland, Vinícius Jr., and Pelé — goals, assists, dribbles, prime years, trophies, and head-to-head comparison." />
+  <title>B-ALLERS · Football Icons Career Stats</title>
+  <link rel="stylesheet" href="style.css?v=20261227c" />
 </head>
 <body>
-  <div class="compare-bar">
-    <button id="compare-open-btn" class="compare-btn" type="button" aria-haspopup="dialog" aria-controls="compare-modal">
-      Compare
-    </button>
-  </div>
+  <!-- Sticky Top Navigation Bar -->
+  <nav class="navbar" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="#top" class="brand" id="brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M12 2 20 6.5v11L12 22 4 17.5v-11L12 2zm0 2.3L6 7.7v8.6l6 3.4 6-3.4V7.7L12 4.3zm0 3.2 4.2 3.1-1.6 4.9H9.4l-1.6-4.9L12 7.5z"/>
+          </svg>
+        </span>
+        <span class="brand-text">B-ALLERS</span>
+      </a>
 
-  <div class="auth-bar" id="auth-bar">
-    <button id="login-open-btn" class="login-btn" type="button" aria-haspopup="dialog" aria-controls="login-modal">
-      Log in
-    </button>
-    <div id="user-menu" class="user-menu" hidden>
-      <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
-      <span id="user-name" class="user-name"></span>
-      <button id="logout-btn" class="logout-btn" type="button">Log out</button>
+      <div class="nav-actions">
+        <button id="compare-open-btn" class="nav-btn compare-btn" type="button" aria-haspopup="dialog" aria-controls="compare-modal">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+          </svg>
+          <span>Compare</span>
+        </button>
+
+        <button id="login-open-btn" class="nav-btn login-btn" type="button" aria-haspopup="dialog" aria-controls="login-modal">
+          Log in
+        </button>
+
+        <div id="user-menu" class="user-menu" hidden>
+          <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
+          <span id="user-name" class="user-name"></span>
+          <button id="logout-btn" class="logout-btn" type="button">Log out</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </nav>
 
-  <main class="page">
-    <header class="page-header">
-      <span class="page-eyebrow">Football Icons</span>
-      <h1 class="page-title">Career Statistics</h1>
-      <p class="page-subtitle">Select a player to explore career goals, assists, dribbles, prime years, and trophies.</p>
+  <main id="top" class="page">
+    <!-- Hero Header -->
+    <header class="hero">
+      <span class="hero-badge">
+        <span class="badge-dot" aria-hidden="true"></span>
+        9 All-Time Icons · 2026 Edition
+      </span>
+      <h1 class="hero-title">Legends of the Game</h1>
+      <p class="hero-subtitle">
+        Explore official goals, assists, dribbles, prime years, and career trophies — or pit any two icons head-to-head.
+      </p>
+
+      <div class="hero-metrics" id="hero-metrics" aria-label="Combined statistics summary">
+        <div class="metric-pill">
+          <span class="metric-num" id="metric-players">9</span>
+          <span class="metric-text">Icons</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-num" id="metric-goals">—</span>
+          <span class="metric-text">Combined Goals</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-num" id="metric-assists">—</span>
+          <span class="metric-text">Tracked Assists</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-num" id="metric-trophies">—</span>
+          <span class="metric-text">Senior Trophies</span>
+        </div>
+      </div>
     </header>
 
-    <section class="players-row" aria-label="Choose a player to view career stats">
-      <!-- Left: Lionel Messi -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="messi"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="messi.jpg"
-            alt="Portrait of Lionel Messi"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Lionel Messi</h2>
-        <span class="hint">Click for stats</span>
-      </button>
+    <!-- Search, Filter & Sort Toolbar -->
+    <section class="toolbar" aria-label="Filter and sort players">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search-input" type="search" placeholder="Search player..." aria-label="Search players" />
+      </div>
 
-      <!-- Center: Cristiano Ronaldo inside the 9:16 portrait card -->
-      <button
-        class="profile-card center-card"
-        type="button"
-        data-player="ronaldo"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="ronaldo.jpg"
-            alt="Portrait of Cristiano Ronaldo"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Cristiano Ronaldo</h2>
-        <span class="hint">Click for stats</span>
-      </button>
+      <div class="filter-pills" role="group" aria-label="Filter players">
+        <button class="filter-pill active" type="button" data-filter="all">All</button>
+        <button class="filter-pill" type="button" data-filter="active">Active</button>
+        <button class="filter-pill" type="button" data-filter="worldcup">World Cup</button>
+        <button class="filter-pill" type="button" data-filter="ucl">UCL Winners</button>
+      </div>
 
-      <!-- Right: Neymar Jr. -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="neymar"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="neymar.jpg"
-            alt="Portrait of Neymar Jr."
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Neymar Jr.</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Kylian Mbappé -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="mbappe"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="mbappe.jpg"
-            alt="Portrait of Kylian Mbappé"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Kylian Mbappé</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Harry Kane -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="kane"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="kane.jpg"
-            alt="Portrait of Harry Kane"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Harry Kane</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Robert Lewandowski -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="lewandowski"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="lewandowski.jpg"
-            alt="Portrait of Robert Lewandowski"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Robert Lewandowski</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Erling Haaland -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="haaland"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="haaland.jpg"
-            alt="Portrait of Erling Haaland"
-            class="portrait portrait-haaland"
-          />
-        </div>
-        <h2 class="name">Erling Haaland</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Vinícius Jr. -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="vinicius"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="vinicius.jpg"
-            alt="Portrait of Vinícius Jr."
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Vinícius Jr.</h2>
-        <span class="hint">Click for stats</span>
-      </button>
-
-      <!-- Pelé -->
-      <button
-        class="profile-card side-card"
-        type="button"
-        data-player="pele"
-        aria-expanded="false"
-        aria-controls="stats-panel"
-      >
-        <div class="image-frame">
-          <img
-            src="pele.jpg"
-            alt="Portrait of Pelé"
-            class="portrait"
-          />
-        </div>
-        <h2 class="name">Pelé</h2>
-        <span class="hint">Click for stats</span>
-      </button>
+      <div class="sort-box">
+        <label for="sort-select" class="sr-only">Sort players</label>
+        <select id="sort-select">
+          <option value="featured">Sort: Featured</option>
+          <option value="goals">Most Goals</option>
+          <option value="assists">Most Assists</option>
+          <option value="trophies">Most Trophies</option>
+          <option value="dribbles">Most Dribbles</option>
+        </select>
+      </div>
     </section>
 
-    <section
-      id="stats-panel"
-      class="stats-panel"
-      aria-hidden="true"
-    >
+    <!-- Dynamic 3x3 Player Grid -->
+    <section id="players-grid" class="players-row" aria-label="Choose a player to view career stats"></section>
+    <p id="empty-state" class="empty-state" hidden>No players match your search or filter.</p>
+
+    <!-- Expandable Player Stats Panel -->
+    <section id="stats-panel" class="stats-panel" aria-hidden="true">
       <div class="panel-header">
-        <span class="panel-eyebrow">Career Stats</span>
-        <h2 id="panel-player-name" class="panel-player-name">Cristiano Ronaldo</h2>
+        <div class="panel-player-meta">
+          <img id="panel-player-img" class="panel-avatar" src="ronaldo.jpg" alt="" />
+          <div class="panel-player-text">
+            <span id="panel-player-tag" class="panel-eyebrow">Career Stats</span>
+            <h2 id="panel-player-name" class="panel-player-name">Cristiano Ronaldo</h2>
+          </div>
+        </div>
+        <button id="panel-compare-btn" class="panel-compare-btn" type="button">
+          Compare Player &#8594;
+        </button>
       </div>
 
       <div class="stats-grid">
         <article class="stat-card">
           <span id="stat-goals" class="stat-value">0</span>
           <span class="stat-label">Goals</span>
+          <div class="stat-bar"><span id="bar-goals" class="stat-bar-fill"></span></div>
           <span id="stat-goals-detail" class="stat-detail"></span>
         </article>
 
         <article class="stat-card">
           <span id="stat-assists" class="stat-value">0</span>
           <span class="stat-label">Assists</span>
+          <div class="stat-bar"><span id="bar-assists" class="stat-bar-fill stat-bar-blue"></span></div>
           <span id="stat-assists-detail" class="stat-detail"></span>
         </article>
 
         <article class="stat-card">
           <span id="stat-dribbles" class="stat-value">0</span>
           <span class="stat-label">Dribbles</span>
+          <div class="stat-bar"><span id="bar-dribbles" class="stat-bar-fill stat-bar-emerald"></span></div>
           <span id="stat-dribbles-detail" class="stat-detail"></span>
         </article>
       </div>
@@ -253,6 +162,12 @@
         Hide stats
       </button>
     </section>
+
+    <footer class="site-footer">
+      <span class="footer-brand">B-ALLERS</span>
+      <span class="footer-sep">&middot;</span>
+      <span>Official Club &amp; Country Career Records</span>
+    </footer>
   </main>
 
   <!-- 2-Player Head-to-Head Comparison Modal -->
@@ -323,7 +238,7 @@
     </div>
   </div>
 
-  <!-- Login / Sign up modal (client-side preview) -->
+  <!-- Login / Sign up modal -->
   <div id="login-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -397,6 +312,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261227b"></script>
+  <script src="script.js?v=20261227c"></script>
 </body>
 </html>
