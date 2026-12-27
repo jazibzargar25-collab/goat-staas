@@ -1122,6 +1122,35 @@ body::before {
   opacity: 0.92;
 }
 
+.loc-toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translate(-50%, 16px);
+  background-color: #0d1118;
+  color: #86efac;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.loc-toast.loc-toast-error {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.35);
+}
+
+.loc-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 body.modal-open {
   overflow: hidden;
 }

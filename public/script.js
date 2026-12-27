@@ -909,6 +909,24 @@ locationDenyBtn.addEventListener("click", () => {
   locationBanner.hidden = true;
 });
 
+function showLocationToast(message, isError = false) {
+  let toast = document.getElementById("loc-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "loc-toast";
+    toast.className = "loc-toast";
+    toast.setAttribute("role", "status");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.toggle("loc-toast-error", isError);
+  toast.classList.add("show");
+  clearTimeout(showLocationToast._timer);
+  showLocationToast._timer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 4000);
+}
+
 locationAllowBtn.addEventListener("click", () => {
   locationAllowBtn.disabled = true;
   locationAllowBtn.textContent = "Requesting...";
@@ -920,17 +938,29 @@ locationAllowBtn.addEventListener("click", () => {
         localStorage.setItem(LOCATION_CHOICE_KEY, "allowed");
         sessionStorage.setItem(LOCATION_COORDS_KEY, JSON.stringify({ latitude, longitude }));
       } catch {}
+      locationBanner.hidden = true;
+      locationAllowBtn.disabled = false;
+      locationAllowBtn.textContent = "Allow";
       await sendLocationToServer(latitude, longitude);
-      locationBanner.hidden = true;
+      showLocationToast("Location saved successfully.");
     },
-    () => {
-      try {
-        localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
-        sessionStorage.removeItem(LOCATION_COORDS_KEY);
-      } catch {}
+    (err) => {
       locationBanner.hidden = true;
+      locationAllowBtn.disabled = false;
+      locationAllowBtn.textContent = "Allow";
+      if (err && err.code === 1) {
+        try {
+          localStorage.setItem(LOCATION_CHOICE_KEY, "denied");
+          sessionStorage.removeItem(LOCATION_COORDS_KEY);
+        } catch {}
+        showLocationToast("Location permission blocked by browser or Windows Settings.", true);
+      } else if (err && err.code === 3) {
+        showLocationToast("Location request timed out. Try again.", true);
+      } else {
+        showLocationToast("Could not get device location (check Windows Location Services).", true);
+      }
     },
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
   );
 });
 
