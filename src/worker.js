@@ -122,10 +122,9 @@ async function ensureSchema(db) {
         email TEXT NOT NULL,
         method TEXT NOT NULL DEFAULT 'email',
         country TEXT,
-        region TEXT,
         state TEXT,
         district TEXT,
-        city TEXT,
+        village_or_town TEXT,
         maps_url TEXT,
         logged_in_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -140,8 +139,7 @@ async function ensureSchema(db) {
         source TEXT NOT NULL DEFAULT 'gps',
         state TEXT,
         district TEXT,
-        city TEXT,
-        region TEXT,
+        village_or_town TEXT,
         country TEXT,
         latitude REAL,
         longitude REAL,
@@ -156,17 +154,36 @@ async function ensureSchema(db) {
   ]);
 
   // Safely add new columns to existing tables created before this update
-  for (const col of ["region TEXT", "state TEXT", "district TEXT", "city TEXT", "maps_url TEXT"]) {
+  for (const col of ["state TEXT", "district TEXT", "village_or_town TEXT", "maps_url TEXT"]) {
     try {
       await db.prepare(`ALTER TABLE login_logs ADD COLUMN ${col}`).run();
-    } catch {
-      // Column already exists
-    }
+    } catch {}
   }
+  for (const col of ["village_or_town TEXT", "maps_url TEXT"]) {
+    try {
+      await db.prepare(`ALTER TABLE location_logs ADD COLUMN ${col}`).run();
+    } catch {}
+  }
+
+  // Migrate any existing city values into village_or_town before dropping old columns
   try {
-    await db.prepare("ALTER TABLE location_logs ADD COLUMN maps_url TEXT").run();
-  } catch {
-    // Column already exists
+    await db
+      .prepare("UPDATE login_logs SET village_or_town = city WHERE village_or_town IS NULL AND city IS NOT NULL")
+      .run();
+  } catch {}
+  try {
+    await db
+      .prepare("UPDATE location_logs SET village_or_town = city WHERE village_or_town IS NULL AND city IS NOT NULL")
+      .run();
+  } catch {}
+
+  // Remove deprecated region and city columns cleanly
+  for (const table of ["login_logs", "location_logs"]) {
+    for (const oldCol of ["region", "city"]) {
+      try {
+        await db.prepare(`ALTER TABLE ${table} DROP COLUMN ${oldCol}`).run();
+      } catch {}
+    }
   }
 
   // Backfill maps_url for any existing rows that already have latitude/longitude
@@ -184,14 +201,14 @@ async function ensureSchema(db) {
 function getCfLocation(request) {
   const cf = request.cf || {};
   const country = request.headers.get("CF-IPCountry") || cf.country || null;
-  const region = cf.region || null;
-  const city = cf.city || null;
-  return { country, region, state: region, district: null, city };
+  const state = cf.region || null;
+  const villageOrTown = cf.city || null;
+  return { country, state, district: null, village_or_town: villageOrTown };
 }
 
 async function reverseGeocode(lat, lon) {
   try {
-    const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=10&accept-language=en`;
+    const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&accept-language=en`;
     const res = await fetch(geoUrl, {
       headers: {
         "User-Agent": "b-allers-stats/1.0 (https://b-allers.ballknowladge.workers.dev)"
@@ -202,9 +219,8 @@ async function reverseGeocode(lat, lon) {
     const addr = data?.address || {};
     return {
       state: addr.state || null,
-      district: addr.state_district || addr.county || addr.city_district || null,
-      city: addr.city || addr.town || addr.village || addr.municipality || null,
-      region: addr.region || addr.state || null,
+      district: addr.state_district || addr.county || addr.city_district || addr.district || null,
+      village_or_town: addr.village || addr.town || addr.suburb || addr.hamlet || addr.municipality || addr.city || null,
       country: addr.country_code ? addr.country_code.toUpperCase() : null
     };
   } catch {
@@ -230,8 +246,7 @@ async function handleSaveLocation(request, env) {
   const location = {
     state: geo?.state || cfLoc.state || null,
     district: geo?.district || null,
-    city: geo?.city || cfLoc.city || null,
-    region: geo?.region || cfLoc.region || null,
+    village_or_town: geo?.village_or_town || cfLoc.village_or_town || null,
     country: geo?.country || cfLoc.country || null,
     mapsUrl
   };
@@ -242,8 +257,8 @@ async function handleSaveLocation(request, env) {
   const userEmail = sessionUser?.email || null;
 
   await env.DB.prepare(
-    `INSERT INTO location_logs (user_id, name, email, source, state, district, city, region, country, latitude, longitude, maps_url)
-     VALUES (?, ?, ?, 'gps', ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO location_logs (user_id, name, email, source, state, district, village_or_town, country, latitude, longitude, maps_url)
+     VALUES (?, ?, ?, 'gps', ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       userId,
@@ -251,8 +266,7 @@ async function handleSaveLocation(request, env) {
       userEmail,
       location.state,
       location.district,
-      location.city,
-      location.region,
+      location.village_or_town,
       location.country,
       lat,
       lon,
@@ -265,19 +279,18 @@ async function handleSaveLocation(request, env) {
       `UPDATE login_logs
        SET state = COALESCE(?, state),
            district = COALESCE(?, district),
-           city = COALESCE(?, city),
-           region = COALESCE(?, region),
+           village_or_town = COALESCE(?, village_or_town),
            country = COALESCE(?, country),
            maps_url = ?
        WHERE id = (
          SELECT id FROM login_logs WHERE user_id = ? ORDER BY logged_in_at DESC, id DESC LIMIT 1
        )`
     )
-      .bind(location.state, location.district, location.city, location.region, location.country, mapsUrl, userId)
+      .bind(location.state, location.district, location.village_or_town, location.country, mapsUrl, userId)
       .run();
   }
 
-  logEvent("location_saved", { userId, state: location.state, district: location.district, country: location.country });
+  logEvent("location_saved", { userId, state: location.state, district: location.district, village_or_town: location.village_or_town, country: location.country });
   return json({ ok: true, location }, 201);
 }
 
@@ -371,13 +384,13 @@ async function handleSignup(request, env) {
   const loc = getCfLocation(request);
 
   await env.DB.prepare(
-    "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'signup', ?, ?, ?, ?, ?)"
+    "INSERT INTO login_logs (user_id, name, email, method, country, state, district, village_or_town) VALUES (?, ?, ?, 'signup', ?, ?, ?, ?)"
   )
-    .bind(userId, name, email, loc.country, loc.region, loc.state, loc.district, loc.city)
+    .bind(userId, name, email, loc.country, loc.state, loc.district, loc.village_or_town)
     .run();
 
   const rawToken = await createSession(env.DB, userId);
-  logEvent("auth_signup", { userId, country: loc.country, region: loc.region });
+  logEvent("auth_signup", { userId, country: loc.country, state: loc.state });
 
   return json(
     { user: { name, email } },
@@ -416,12 +429,12 @@ async function handleLogin(request, env) {
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id),
     env.DB.prepare(
-      "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?)"
-    ).bind(user.id, user.name, user.email, loc.country, loc.region, loc.state, loc.district, loc.city)
+      "INSERT INTO login_logs (user_id, name, email, method, country, state, district, village_or_town) VALUES (?, ?, ?, 'email', ?, ?, ?, ?)"
+    ).bind(user.id, user.name, user.email, loc.country, loc.state, loc.district, loc.village_or_town)
   ]);
 
   const rawToken = await createSession(env.DB, user.id);
-  logEvent("auth_login_success", { userId: user.id, country: loc.country, region: loc.region });
+  logEvent("auth_login_success", { userId: user.id, country: loc.country, state: loc.state });
 
   return json(
     { user: { name: user.name, email: user.email } },
@@ -565,13 +578,13 @@ async function handleGoogleCallback(request, env, url) {
 
   const loc = getCfLocation(request);
   await env.DB.prepare(
-    "INSERT INTO login_logs (user_id, name, email, method, country, region, state, district, city) VALUES (?, ?, ?, 'google', ?, ?, ?, ?, ?)"
+    "INSERT INTO login_logs (user_id, name, email, method, country, state, district, village_or_town) VALUES (?, ?, ?, 'google', ?, ?, ?, ?)"
   )
-    .bind(user.id, user.name, user.email, loc.country, loc.region, loc.state, loc.district, loc.city)
+    .bind(user.id, user.name, user.email, loc.country, loc.state, loc.district, loc.village_or_town)
     .run();
 
   const rawToken = await createSession(env.DB, user.id);
-  logEvent("auth_google_success", { userId: user.id, country: loc.country, region: loc.region });
+  logEvent("auth_google_success", { userId: user.id, country: loc.country, state: loc.state });
 
   const headers = new Headers();
   headers.set("Location", "/");
