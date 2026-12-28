@@ -374,7 +374,7 @@ function renderGrid() {
             <span class="status-chip"><span class="${dotClass}"></span>${p.status}</span>
           </div>
           <div class="image-frame">
-            <img src="${p.img}" alt="Portrait of ${p.name}" class="${imgClass}" />
+            <img src="${p.img}" alt="Portrait of ${p.name}" class="${imgClass}" loading="eager" decoding="async" />
           </div>
           <h2 class="name">${p.name}</h2>
           <span class="card-era">Prime: ${p.primeYears}</span>
@@ -387,6 +387,17 @@ function renderGrid() {
       `;
     })
     .join("");
+
+  playersGrid.querySelectorAll("img.portrait").forEach((img) => {
+    img.addEventListener("error", function retryOnce() {
+      if (this.dataset.retried) return;
+      this.dataset.retried = "1";
+      const src = this.getAttribute("src");
+      if (src) {
+        this.src = `${src}?retry=${Date.now()}`;
+      }
+    });
+  });
 }
 
 playersGrid.addEventListener("click", (event) => {
